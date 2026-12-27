@@ -206,7 +206,7 @@ def rapid(message):
 @bot.message_handler(func=lambda message: message.text and find_words.word_in_message(message.text, constants.faggot_list) and is_shobla_chat(message))
 @handler_error(16)
 def faggot_func(message):
-    if random.random() < 0.99:
+    if random.random() < 0.3:
         country = faggot.get_random_country()
         bot.reply_to(message, 'Ты что-то сказал про гея? Держи...')
         bot.send_location(message.chat.id, country['coords']['lat'], country['coords']['lng'])
