@@ -10,7 +10,7 @@ from helpers import service_func            # Файл со служебными
 # Функция отправки сообщений по расписанию
 def send_message(bot):
     try:
-        threading.Timer(3600, send_message).start()  # Каждые полчаса - 1800, каждые 10 мин - 600
+        threading.Timer(3600, send_message, args=[bot]).start()  # Каждые полчаса - 1800, каждые 10 мин - 600
         now_time = datetime.datetime.now()
         today = f'{now_time.day}.{now_time.month}'
         service_func.alarm(bot)  # Отправка предупреждения о загрузке оперативной памяти
@@ -32,8 +32,8 @@ def send_message(bot):
                         else:
                             bot.send_message(secret.shobla_id, f'🥳 [{secret.shobla_member[user_id]["name"]}](tg://user?id={user_id}), с др!', parse_mode='Markdown')
             except Exception as happy_bd_error:
-                service_func.log(bot, f'{constants.errors[35]}:\nТекст ошибки:\n{happy_bd_error}')
+                service_func.start_log(bot, f'{constants.errors[27]}:\nТекст ошибки:\n{happy_bd_error}')
                 bot.send_message(secret.apol_id, f'❌ {constants.errors[35]}\nТекст ошибки:\n{happy_bd_error}')
     except Exception as sdr_error:
-        service_func.log(bot, f'{constants.errors[34]}:\nТекст ошибки:\n{sdr_error}')
+        service_func.start_log(bot, f'{constants.errors[28]}:\nТекст ошибки:\n{sdr_error}')
         bot.send_message(secret.apol_id, f'❌ {constants.errors[34]}\nТекст ошибки:\n{sdr_error}')
