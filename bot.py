@@ -19,12 +19,13 @@ import helpers.cbr as cbr  # Файл для команды запросв ку�
 import helpers.scheduled_messages as scheduled_messages  # Файл для функции отправки сообщений по расписанию
 import ffmpeg  # Для .mov to .webm конвертора
 from helpers.service_func import handler_error  # Импорт декоратора ошибок
-import os  # Для прокси
+import re  # Для регулярки "врача"
 
 
 # # # # # # Инициализация # # # # # #
 apihelper.API_URL = "http://tg.vonnie-line.cc/bot{0}/{1}"
 bot = telebot.TeleBot(secret.bot_token)  # Token бота
+service_func.init_error_handler(bot)
 bot.set_my_commands([
     telebot.types.BotCommand('/discount', '🤑Скидки'),
     telebot.types.BotCommand('/usd', '💵 Курс рубля'),
@@ -88,7 +89,7 @@ def who_will(message):
 def send_discount(message):
     if is_shobla_member(message):  # Это человек из Шоблы
         service_func.log(bot, message, 'вызов команды /discount')
-        bot.send_message(message.chat.id, keyboards.buttons[2][2], reply_markup=keyboards.keyboard_start, parse_mode='Markdown')
+        bot.send_message(message.chat.id, keyboards.discounts[2][1], reply_markup=keyboards.build_discount_keyboard(2), parse_mode='Markdown')
 
 
 # Запрос отправки логов по боту
@@ -97,7 +98,8 @@ def send_discount(message):
 def share_log(message):
     if is_shobla_member(message):  # Это человек из Шоблы
         service_func.log(bot, message, 'вызов команды /log')
-        bot.send_document(message.chat.id, open(secret.log_file, 'rb'), caption='🤖📋 Log file')
+        with open(secret.log_file, 'rb') as log_stream:
+            bot.send_document(message.chat.id, log_stream, caption='🤖📋 Log file')
 
 
 # Запрос на ссылку созвона
@@ -132,7 +134,7 @@ def unpin(message):
 
 # # # # # # Обработка текста # # # # # #
 # Обработка девки за рулем
-@bot.message_handler(func=lambda message: message.text and message.text.lower().replace('a', '').replace('а', '') == '' and is_shobla_chat(message))
+@bot.message_handler(func=lambda message: message.text and set(message.text.lower()) <= {'a', 'а'} and is_shobla_chat(message))
 @handler_error(8)
 def aaa(message):
     bot.send_message(secret.shobla_id, 'Девка за рулём') if len(message.text) > 2 else bot.send_message(secret.shobla_id, 'Двк з рлм')
@@ -141,29 +143,21 @@ def aaa(message):
 # Обработка Emotional damage
 @bot.message_handler(func=lambda message: message.text and normalize(message.text) in constants.damage and is_shobla_chat(message))
 @handler_error(9)
-def damage(message):
+def damage():
     bot.send_voice(secret.shobla_id, constants.emotional_damage_voice_id)
-
-
-# Обработка mamma mia
-@bot.message_handler(func=lambda message: message.text and normalize(message.text) in constants.mammamia and is_shobla_chat(message))
-@handler_error(10)
-def mamma_mia(message):
-    with open(secret.mamma_audio_path, 'rb') as audio:
-        bot.send_audio(message.chat.id, audio, reply_to_message_id=message.message_id)
 
 
 # Обработка РАСИЯ
 @bot.message_handler(func=lambda message: message.text and normalize(message.text) in constants.russia and is_shobla_chat(message))
 @handler_error(11)
-def russia(message):
+def russia():
     bot.send_voice(secret.shobla_id, constants.anthem, '🫡')
 
 
 # Обработка врача
-@bot.message_handler(func=lambda message: message.text and message.text.lower() in constants.hey_doc and is_shobla_chat(message))
+@bot.message_handler(func=lambda message: message.text and re.fullmatch(r'вра+ча+', message.text.lower()) and is_shobla_chat(message))
 @handler_error(12)
-def hey_doc(message):
+def hey_doc():
     bot.send_document(secret.shobla_id, constants.hey_doc_gif_id, caption='@oxy_genium')
 
 
@@ -209,19 +203,17 @@ def rapid(message):
 
 
 # Обработка каждого сообщения на гея/лешу
-@bot.message_handler(func=lambda message: find_words.word_in_message(message.text, constants.faggot_list) and is_shobla_chat(message))
+@bot.message_handler(func=lambda message: message.text and find_words.word_in_message(message.text, constants.faggot_list) and is_shobla_chat(message))
 @handler_error(16)
 def faggot_func(message):
     if random.random() < 0.3:
-        eu_country = faggot.getFaggotEUCountryRequest(message.text, constants.faggot_list)
-        if eu_country[0]:
-            location = eu_country[1]['coords']
-            bot.reply_to(message, 'Ты что то сказал про гея? Держи...')
-            bot.send_location(message.chat.id, location['lat'], location['lng'])
+        country = faggot.get_random_country()
+        bot.reply_to(message, 'Ты что-то сказал про гея? Держи...')
+        bot.send_location(message.chat.id, country['coords']['lat'], country['coords']['lng'])
 
 
 # Обработка Кирова
-@bot.message_handler(func=lambda message: find_words.word_in_message(message.text, constants.kirov) and is_shobla_chat(message))
+@bot.message_handler(func=lambda message: message.text and find_words.word_in_message(message.text, constants.kirov) and is_shobla_chat(message))
 @handler_error(17)
 def kirov(message):
     with open(secret.kirov_audio_path, 'rb') as audio:
@@ -229,7 +221,7 @@ def kirov(message):
 
 
 # Обработка Аня_кек
-@bot.message_handler(func=lambda message: find_words.word_in_message(message.text, constants.annet_kek) and is_shobla_chat(message))
+@bot.message_handler(func=lambda message: message.text and find_words.word_in_message(message.text, constants.annet_kek) and is_shobla_chat(message))
 @handler_error(18)
 def annet(message):
     bot.send_video(message.chat.id, constants.annet_video, reply_to_message_id=message.message_id)
@@ -252,11 +244,11 @@ def send_media_id(message):
             if message.document.file_name.lower().endswith(('.mp4', '.mov')):
                 file_path = bot.get_file(message.document.file_id).file_path
                 file = bot.download_file(file_path)
-                with open(secret.input_file, 'wb+') as file_flow:
+                with open(secret.input_file, 'wb') as file_flow:
                     file_flow.write(file)
                 ffmpeg.input(secret.input_file).output(secret.output_file, vcodec='libvpx-vp9', vf='scale=512:-2', b=bit_rate, an=None, loglevel="quiet").run(overwrite_output=True)
-                output_file = open(secret.output_file, 'rb')
-                bot.send_document(message.chat.id, output_file)
+                with open(secret.output_file, 'rb') as output_file:
+                    bot.send_document(message.chat.id, output_file)
         elif message.animation:
             bot.send_message(secret.apol_id, message.animation.file_id)
         elif message.video:
@@ -314,6 +306,12 @@ except Exception as e:
     service_func.start_log(bot, f'❌ Ошибка при запуске scheduled_messages.send_message\nТекст ошибки:\n{e}')
 
 try:
+    with open(secret.log_file, 'a') as log_file_flow:
+        log_file_flow.write(f'\nSTART\n{datetime.now()} - время запуска бота\n')
+except Exception as e:
+    bot.send_message(secret.apol_id, f'❌ Ошибка при логировании start_time:\nТекст ошибки:\n{e}')
+
+try:
     service_func.start_log(bot, 'Попытка запуска bot.infinity_polling()')
     bot.infinity_polling(timeout=30, long_polling_timeout=30, allowed_updates=None)
 except Exception as e:
@@ -321,9 +319,3 @@ except Exception as e:
     with open(secret.log_file, 'a') as log_file_stream:
         traceback.print_exc(file=log_file_stream)
     bot.send_message(secret.apol_id, f'❌ Ошибка при запуске bot.polling:\nТекст ошибки:\n{e}')
-
-try:
-    with open(secret.log_file, 'a') as log_file_flow:
-        log_file_flow.write(f'\nSTART\n{datetime.now()} - время запуска бота\n')
-except Exception as e:
-    bot.send_message(secret.apol_id, f'❌ Ошибка при логировании start_time:\nТекст ошибки:\n{e}')
