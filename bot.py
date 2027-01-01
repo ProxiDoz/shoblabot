@@ -24,6 +24,7 @@ import re  # Для регулярки "врача"
 
 # # # # # # Инициализация # # # # # #
 apihelper.API_URL = "http://tg.vonnie-line.cc/bot{0}/{1}"
+apihelper.FILE_URL = "http://tg.vonnie-line.cc/file/bot{0}/{1}"
 bot = telebot.TeleBot(secret.bot_token)  # Token бота
 service_func.init_error_handler(bot)
 bot.set_my_commands([
