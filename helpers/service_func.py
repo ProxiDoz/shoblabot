@@ -111,7 +111,7 @@ def send_error(bot, event, error_id, error_text):
 def server_status(bot, message):
     try:
         if len(message.text) == 2:
-            bot.send_message(apol_id, f'🤖 RAM free: {psutil.virtual_memory()[2]}% из 1024 Мбайт')
+            bot.send_message(apol_id, f'🤖 RAM used: {psutil.virtual_memory()[2]}% из 1024 Мбайт')
             log(bot, message, f'Отправка статуса памяти сервера - RAM free: {psutil.virtual_memory()[2]}% из 1024 Мбайт')
         else:
             bot.send_message(shobla_id, message.text[3:len(message.text)])
