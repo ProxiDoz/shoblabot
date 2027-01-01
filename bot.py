@@ -24,7 +24,6 @@ import re  # Для регулярки "врача"
 
 # # # # # # Инициализация # # # # # #
 apihelper.API_URL = "http://tg.vonnie-line.cc/bot{0}/{1}"
-apihelper.FILE_URL = "http://tg.vonnie-line.cc/file/bot{0}/{1}"
 bot = telebot.TeleBot(secret.bot_token)  # Token бота
 service_func.init_error_handler(bot)
 bot.set_my_commands([
@@ -217,8 +216,7 @@ def faggot_func(message):
 @bot.message_handler(func=lambda message: message.text and find_words.word_in_message(message.text, constants.kirov) and is_shobla_chat(message))
 @handler_error(17)
 def kirov(message):
-    with open(secret.kirov_audio_path, 'rb') as audio:
-        bot.send_audio(message.chat.id, audio, reply_to_message_id=message.message_id)
+    bot.send_voice(message.chat.id, constants.kirov_voice, reply_to_message_id=message.message_id)
 
 
 # Обработка Аня_кек
@@ -244,9 +242,9 @@ def send_media_id(message):
                 bit_rate = message.caption
             if message.document.file_name.lower().endswith(('.mp4', '.mov')):
                 file_path = bot.get_file(message.document.file_id).file_path
-                file = bot.download_file(file_path)
+                source_file = bot.download_file(file_path)
                 with open(secret.input_file, 'wb') as file_flow:
-                    file_flow.write(file)
+                    file_flow.write(source_file)
                 ffmpeg.input(secret.input_file).output(secret.output_file, vcodec='libvpx-vp9', vf='scale=512:-2', b=bit_rate, an=None, loglevel="quiet").run(overwrite_output=True)
                 with open(secret.output_file, 'rb') as output_file:
                     bot.send_document(message.chat.id, output_file)
@@ -254,6 +252,8 @@ def send_media_id(message):
             bot.send_message(secret.apol_id, message.animation.file_id)
         elif message.video:
             bot.send_message(secret.apol_id, message.video.file_id)
+        elif message.audio:
+            bot.send_message(secret.apol_id, message.audio.file_id)
 
 
 # # # # # # Обработчик Call Back Data # # # # # #
